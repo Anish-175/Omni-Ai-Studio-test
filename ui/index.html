@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Omni-AI Studio — Private Multimodal Workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="studio-shell" id="studioShell">
+    <!-- Collapsible Left Sidebar Rail (Local Browser IndexedDB Thread History) -->
+    <aside class="sidebar" id="sidebar" aria-label="Local Chat History">
+      <div class="sidebar-top">
+        <button
+          class="icon-btn sidebar-toggle"
+          id="sidebarCollapseBtn"
+          type="button"
+          aria-label="Collapse sidebar"
+          aria-expanded="true"
+          aria-controls="sidebar"
+          title="Collapse sidebar"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <button class="btn-new-chat" id="newChatBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New chat</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">Recent (Browser Only)</div>
+      <nav class="thread-list" id="threadList" aria-label="Saved chats"></nav>
+
+      <div class="sidebar-footer">
+        <div class="privacy-note">Stored strictly in local IndexedDB. Never synced to Colab or Google Drive.</div>
+        <button class="btn-subtle btn-danger-text btn-full" id="wipeAllHistoryBtn" type="button">
+          Wipe local history
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Minimal Gemini-Style Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            class="icon-btn sidebar-expand-btn"
+            id="sidebarExpandBtn"
+            type="button"
+            aria-label="Open sidebar"
+            aria-expanded="false"
+            aria-controls="sidebar"
+            title="Open sidebar"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <!-- Gemini-Style Customizable Native Model & Pipeline Selector -->
+          <div class="model-picker-wrap">
+            <label for="modelSelect" class="visually-hidden">Active Brain and Image Pipeline</label>
+            <select id="modelSelect" name="model_pipeline" class="model-select">
+              <button>
+                <selectedcontent></selectedcontent>
+              </button>
+              <option value="image_noctq_v4" selected>
+                <span class="opt-main">
+                  <span class="opt-title">Gemma 4 31B Heretic<span class="visually-hidden"> — </span></span>
+                  <span class="opt-badge opt-badge-live">i1-IQ4_XS · Loaded</span>
+                </span>
+                <span class="opt-desc">Noct-Q V4 Image Pipeline · Vision + Thinking</span>
+              </option>
+              <option value="image_anime_sdxl">
+                <span class="opt-main">
+                  <span class="opt-title">Gemma 4 + Anime SDXL<span class="visually-hidden"> — </span></span>
+                  <span class="opt-badge">Lazy</span>
+                </span>
+                <span class="opt-desc">Uncensored Illustrious / Pony SDXL Pipeline</span>
+              </option>
+            </select>
+          </div>
+
+          <!-- Compact Live Background Image / Stack Readiness Pill -->
+          <div
+            class="status-pill image-status-pill"
+            id="imageStatusPill"
+            role="status"
+            aria-live="polite"
+            title="Background Noct-Q V4 &amp; ComfyUI readiness"
+          >
+            <span class="status-dot loading" id="imageStatusDot" aria-hidden="true"></span>
+            <span class="status-pill-text" id="imageStatusText">Noct-Q loading...</span>
+            <div class="mini-progress-bar" id="imageProgressBar" hidden>
+              <div class="mini-progress-fill" id="imageProgressFill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimal Top-Right Telemetry Pill & Clean Stop Action -->
+        <div class="topbar-right">
+          <button
+            class="telemetry-trigger"
+            id="sessionMenuBtn"
+            type="button"
+            popovertarget="sessionPopover"
+            title="Available Compute Units, GPU VRAM, Pre-Fetch, Idle Stop &amp; Privacy Audit"
+          >
+            <span class="conn-dot" id="connDot" aria-hidden="true"></span>
+            <span class="cu-balance-text" id="cuBalanceText">-- CU left</span>
+            <span class="cu-sep" aria-hidden="true">·</span>
+            <span class="cu-burn-mini" id="cuBurnText">0.000 CU</span>
+            <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <button
+            class="btn-stop-gpu"
+            id="stopGpuBtn"
+            type="button"
+            title="Wipe remote RAM/cache and cleanly shut down Colab GPU (Active assignments: 0)"
+          >
+            Stop GPU
+          </button>
+        </div>
+      </header>
+
+      <!-- Anchored Session, GPU Telemetry, Video Pre-Fetch & Privacy Popover -->
+      <div id="sessionPopover" popover="auto" class="popover-panel anchored-popover session-popover">
+        <div class="popover-header">
+          <div>
+            <h3>Session &amp; GPU Telemetry</h3>
+            <div class="muted-small" id="sessionRateSub">2.33 CU/hr · ~$0.23/hr</div>
+          </div>
+          <button
+            class="icon-btn icon-btn-sm"
+            type="button"
+            popovertarget="sessionPopover"
+            popovertargetaction="hide"
+            aria-label="Close session panel"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Available CU Balance + Session Burn Summary -->
+        <div class="popover-section">
+          <div class="kv-grid">
+            <div class="kv-box">
+              <span class="kv-label">Available Balance</span>
+              <strong class="kv-val" id="popBalanceVal">-- CU · --</strong>
+            </div>
+            <div class="kv-box">
+              <span class="kv-label">Session Burn</span>
+              <strong class="kv-val" id="popSessionBurnVal">0.000 CU · $0.000</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- GPU VRAM Gauge & Multimodal Stack Readiness -->
+        <div class="popover-section">
+          <div class="section-row">
+            <span class="section-title"><span id="gpuTierLabel">L4</span> VRAM</span>
+            <span class="mono-small" id="vramText">0.0 / 24 GB</span>
+            <span class="engine-badge" id="engineBadge">IDLE</span>
+          </div>
+          <div class="vram-bar-wrap" aria-hidden="true">
+            <div class="vram-bar-fill" id="vramBarFill" style="width: 0%"></div>
+          </div>
+          <div class="stack-pills" id="stackReadinessList">
+            <span class="stack-chip" id="stackBrainChip">Brain: Warming</span>
+            <span class="stack-chip" id="stackImageChip">Noct-Q V4: Loading</span>
+            <span class="stack-chip" id="stackVideoChip">Wan 2.2: Lazy</span>
+            <span class="stack-chip" id="stackAudioChip">MMAudio: Lazy</span>
+          </div>
+        </div>
+
+        <!-- Video Pre-Fetch & Idle Auto-Shutdown -->
+        <div class="popover-section">
+          <div class="section-row">
+            <button
+              class="btn-chip"
+              id="prefetchBtn"
+              type="button"
+              title="Install deferred video/audio nodes and silently download Wan 2.2 + MMAudio"
+            >
+              Pre-Fetch Video
+            </button>
+
+            <label class="inline-select-pill" title="Auto-shutdown Colab GPU when idle">
+              <span>Idle Stop</span>
+              <select id="idleSelect" aria-label="Idle auto-shutdown timer">
+                <option value="15">15m</option>
+                <option value="30" selected>30m</option>
+                <option value="60">60m</option>
+                <option value="0">Never</option>
+              </select>
+            </label>
+          </div>
+          <div class="prefetch-bar" id="prefetchBar" hidden>
+            <div class="prefetch-fill" id="prefetchFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Privacy Boundary & Session Trust Audit -->
+        <div class="popover-section">
+          <div class="section-row">
+            <span class="section-title">Privacy &amp; Trust Boundary</span>
+          </div>
+          <div class="privacy-audit-grid">
+            <div class="audit-row"><span>Google Drive Mount</span><strong id="auditDrive">Off (Zero-Persistence)</strong></div>
+            <div class="audit-row"><span>HF Cache on Colab</span><strong id="auditHfCache">Clean / Wiped</strong></div>
+            <div class="audit-row"><span>Web Search Scope</span><strong id="auditWebSearch">Off (Local PC Only)</strong></div>
+            <div class="audit-row"><span>Colab Python Sandbox</span><strong>No Outbound Network</strong></div>
+          </div>
+
+          <div class="popover-subhead">
+            <span>Tier-1 "Always Allow"</span>
+            <button class="btn-link" id="resetPermsBtn" type="button">Reset all</button>
+          </div>
+          <div id="alwaysAllowList" class="always-allow-list">
+            <div class="muted-small">No Tier-1 tools auto-approved yet. Tier-2 actions always confirm.</div>
+          </div>
+        </div>
+
+        <!-- Maintenance Actions -->
+        <div class="popover-footer-actions">
+          <button
+            class="btn-chip"
+            id="wipeSessionBtn"
+            type="button"
+            title="Stop llama-server, flush ComfyUI VRAM, and wipe /dev/shm + HF cache"
+          >
+            Wipe RAM &amp; VRAM
+          </button>
+          <button class="btn-stop-gpu" id="popoverStopGpuBtn" type="button">
+            Stop GPU
+          </button>
+        </div>
+      </div>
+
+      <!-- Centered Gemini Reading Column (~780px) -->
+      <main class="chat-feed" id="chatFeed" aria-live="polite">
+        <section class="hero" id="welcomeHero">
+          <div class="hero-eyebrow">Omni-AI Studio · Zero-Persistence Private GPU</div>
+          <h1>Hello, what shall we create?</h1>
+          <p class="hero-sub">
+            Direct CUDA Gemma 4 31B Vision &amp; Thinking, Noct-Q V4, Anime SDXL, Wan 2.2 Video &amp; Character Replacement, and MMAudio — private over your encrypted SSH tunnel.
+          </p>
+          <div class="starter-grid">
+            <button class="starter-card" type="button" data-prompt="Generate a cinematic two-character rainy cyberpunk alley photograph with sharp neon reflections on wet asphalt">
+              <strong>Multi-Character Image</strong>
+              <span>Noct-Q V4 · Spatial Prompt Architect</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="Animate my attached image into a 5-second slow camera pan with matching ambient rain audio">
+              <strong>Image to Video + Audio</strong>
+              <span>Wan 2.2 14B I2V · MMAudio v2</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="Replace the person on the left in my attached video with the character from my reference image">
+              <strong>Zero-Click Character Replace</strong>
+              <span>YOLOv10 · Vision Lock · SAM2 · Wan Animate</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="Search Hugging Face for a cinematic film grain safetensors LoRA compatible with our pipeline">
+              <strong>Agentic Tool Loop</strong>
+              <span>Tiered trust · No-net Python · HF LoRAs</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Floating Gemini Rounded-Pill Composer -->
+      <footer class="composer-dock">
+        <form id="chatForm" class="composer-card" autocomplete="off">
+          <div id="dropZone" class="composer-inner">
+            <!-- Attached Media Preview Strip -->
+            <div class="attachment-strip" id="attachmentStrip" hidden></div>
+
+            <!-- Auto-Growing Textarea with field-sizing: content + CSS Grid Fallback -->
+            <label for="promptInput" class="visually-hidden">Ask Omni-AI Studio</label>
+            <div class="growable-textarea" id="growableWrap" data-replicated-value="">
+              <textarea
+                id="promptInput"
+                rows="1"
+                placeholder="Ask Omni-AI Studio, or drop images &amp; videos to edit or animate..."
+              ></textarea>
+            </div>
+
+            <!-- Hidden Native File Picker -->
+            <input type="file" id="fileInput" multiple accept="image/*,video/*" hidden>
+
+            <!-- Inline Controls Row & Morphing Send / Stop Button -->
+            <div class="composer-toolbar">
+              <div class="composer-tools-left">
+                <button
+                  class="icon-btn composer-plus-btn"
+                  id="attachMenuBtn"
+                  type="button"
+                  popovertarget="composerAddPopover"
+                  aria-label="Attach files and media options"
+                  title="Attach images/videos, Aspect Ratio &amp; Audio options"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <label class="chip-select" title="Interaction mode">
+                  <span class="chip-label">Mode</span>
+                  <select id="modeSelect" aria-label="Mode">
+                    <option value="Auto" selected>Auto</option>
+                    <option value="Chat">Chat</option>
+                    <option value="Image">Image</option>
+                    <option value="Video">Video</option>
+                  </select>
+                </label>
+
+                <div class="segmented" id="qualityGroup" role="group" aria-label="Quality preset">
+                  <button type="button" class="seg-btn" data-quality="Fast">Fast</button>
+                  <button type="button" class="seg-btn active" data-quality="Balanced">Balanced</button>
+                  <button type="button" class="seg-btn" data-quality="Max">Max</button>
+                </div>
+
+                <label class="chip-select" title="Visual style preset">
+                  <span class="chip-label">Style</span>
+                  <select id="styleSelect" aria-label="Style">
+                    <option value="Auto" selected>Auto</option>
+                    <option value="Photoreal">Photoreal</option>
+                    <option value="Cinematic">Cinematic</option>
+                    <option value="Anime">Anime</option>
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  class="btn-chip toggle-pill"
+                  id="webSearchToggle"
+                  aria-pressed="false"
+                  title="Local PC Only: Runs keyless DuckDuckGo on your Windows/WSL2 bridge — NEVER on Colab"
+                >
+                  Web: Off
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-chip toggle-pill"
+                  id="peRefineToggle"
+                  aria-pressed="true"
+                  title="Gemma rewrites your short image/edit prompt into a full Qwen-Image 2.1 prompt (official PE system prompts). Off = your exact words."
+                >
+                  Refine: On
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-chip toggle-pill"
+                  id="peThinkToggle"
+                  aria-pressed="true"
+                  title="Let Gemma reason before rewriting the prompt (slower, usually better for edits; try Off for quick text-to-image)."
+                >
+                  Think: On
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-chip toggle-pill"
+                  id="loraPickerBtn"
+                  popovertarget="loraPopover"
+                >
+                  LoRAs (<span id="activeLoraCount">0</span>)
+                </button>
+              </div>
+
+              <!-- Circular Send / Stop (■) Morphing Button -->
+              <button
+                class="send-stop-btn"
+                id="sendBtn"
+                type="submit"
+                aria-label="Send message"
+                title="Send message"
+              >
+                <svg class="icon-send" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+                <svg class="icon-stop" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+        <div class="composer-footnote">
+          Private Split-Host Session · Media lives strictly in volatile <code>/dev/shm</code> and browser IndexedDB.
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Anchored Inline "+" Attachment & Media Options Popover -->
+  <div id="composerAddPopover" popover="auto" class="popover-panel anchored-popover composer-popover">
+    <div class="popover-header">
+      <h3>Attach &amp; Media Controls</h3>
+      <button class="icon-btn icon-btn-sm" type="button" popovertarget="composerAddPopover" popovertargetaction="hide" aria-label="Close">✕</button>
+    </div>
+    <div class="popover-actions-stack">
+      <button class="popover-action-btn" id="triggerFileUploadBtn" type="button">
+        <span>Upload image or video</span>
+        <span class="muted-small">PNG, JPG, WebP, MP4</span>
+      </button>
+      <label class="popover-field-row">
+        <span>Aspect Ratio</span>
+        <select id="aspectSelect" class="popover-select" aria-label="Aspect Ratio">
+          <option value="Auto" selected>Auto</option>
+          <option value="1:1">1:1</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+          <option value="2:3">2:3</option>
+          <option value="3:2">3:2</option>
+                    <option value="3:4">3:4</option>
+                    <option value="4:3">4:3</option>
+        </select>
+      </label>
+      <label class="popover-field-row">
+        <span>Video Audio (MMAudio)</span>
+        <select id="audioSelect" class="popover-select" aria-label="Video Audio">
+          <option value="Auto" selected>Auto</option>
+          <option value="On">On</option>
+          <option value="Off">Off</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <!-- Anchored Active LoRAs Quick Selector Popover -->
+  <div id="loraPopover" popover="auto" class="popover-panel anchored-popover composer-popover">
+    <div class="popover-header">
+      <h3>Active LoRAs</h3>
+      <button class="icon-btn icon-btn-sm" type="button" popovertarget="loraPopover" popovertargetaction="hide" aria-label="Close">✕</button>
+    </div>
+    <div class="muted-small">Loaded from <code>config/loras.yaml</code></div>
+    <div id="loraListContainer" class="lora-list"></div>
+  </div>
+
+  <!-- Diagnose / Fix Modal Dialog (Light-Dismiss closedby="any" + Smooth Top-Layer Transition) -->
+  <dialog id="diagnoseDialog" class="studio-dialog" closedby="any" aria-labelledby="diagDialogTitle">
+    <div class="dialog-header">
+      <div>
+        <h2 id="diagDialogTitle">Diagnose / Fix — Vision Advisor</h2>
+        <div class="muted-small" id="diagMetaSubtitle">Inspecting output, prompt, parameters &amp; sanitized logs</div>
+      </div>
+      <button class="icon-btn icon-btn-sm" type="button" id="closeDiagnoseBtn" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="dialog-body" id="diagnoseBody">
+      <div class="loading-row">Running Gemma 4 31B Vision inspection...</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn-chip" type="button" id="saveTestedLoraBtn" hidden>Save to config/loras.yaml</button>
+      <button class="btn-primary" type="button" id="copyBriefBtn">Copy Upgrade Brief for Antigravity</button>
+    </div>
+  </dialog>
+
+  <!-- 5-Minute Idle Shutdown Warning Modal (Light-Dismiss closedby="any") -->
+  <dialog id="idleWarningDialog" class="studio-dialog studio-dialog-compact" closedby="any" aria-labelledby="idleDialogTitle">
+    <div class="dialog-header">
+      <h2 id="idleDialogTitle">Idle Auto-Shutdown Warning</h2>
+      <button class="icon-btn icon-btn-sm" type="button" id="closeIdleDialogBtn" aria-label="Dismiss warning">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p>No recent activity detected. To protect your Colab Compute Units, the GPU will wipe and shut down in:</p>
+      <div class="countdown-big" id="idleCountdownText">05:00</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn-stop-gpu" type="button" id="idleStopNowBtn">Stop GPU Now</button>
+      <button class="btn-primary" type="button" id="idleStayActiveBtn">Stay Active</button>
+    </div>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
