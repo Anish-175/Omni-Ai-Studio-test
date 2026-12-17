@@ -1,0 +1,96 @@
+{
+  "_omni_meta": {
+    "name": "Noct-Q V4 Uncensored Text-to-Image (official Qwen-Image 2.1 graph)",
+    "model_id": "image_noctq_v4",
+    "compatible_lora_tag": "noctq_v4",
+    "save_metadata": false,
+    "lora_hook": {
+      "model_source_node": "1",
+      "model_source_slot": 0,
+      "model_consumer_node": "4",
+      "model_consumer_input": "model"
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{DIFFUSION_MODEL}}",
+      "weight_dtype": "default"
+    },
+    "_meta": { "title": "Load Noct-Q V4 Diffusion Model" }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "{{TEXT_ENCODER}}",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": { "title": "Load Heretic Qwen3-VL Text Encoder" }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "{{VAE_MODEL}}" },
+    "_meta": { "title": "Load Qwen-Image 2.1 BF16 VAE" }
+  },
+  "4": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": ["1", 0],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": { "title": "Qwen-Image 2.1 KV Cache (LoRAs splice in before this node)" }
+  },
+  "5": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": ["2", 0],
+      "prompt": "{{POSITIVE_PROMPT}}",
+      "negative_prompt": "{{NEGATIVE_PROMPT}}",
+      "resolution": 1024
+    },
+    "_meta": { "title": "Qwen-Image 2.1 Text Encode (positive + negative)" }
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": "{{WIDTH}}",
+      "height": "{{HEIGHT}}",
+      "batch_size": 1
+    },
+    "_meta": { "title": "Empty Latent Canvas (Divisible by 16)" }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["5", 0],
+      "negative": ["5", 1],
+      "latent_image": ["6", 0],
+      "seed": "{{SEED}}",
+      "steps": "{{STEPS}}",
+      "cfg": "{{CFG}}",
+      "sampler_name": "{{SAMPLER}}",
+      "scheduler": "{{SCHEDULER}}",
+      "denoise": 1.0
+    },
+    "_meta": { "title": "KSampler" }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["7", 0],
+      "vae": ["3", 0]
+    },
+    "_meta": { "title": "VAE Decode" }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["8", 0],
+      "filename_prefix": "{{OUTPUT_PREFIX}}"
+    },
+    "_meta": { "title": "Save Output Image (Zero Metadata via --disable-metadata)" }
+  }
+}

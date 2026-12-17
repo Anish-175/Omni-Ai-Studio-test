@@ -1,0 +1,195 @@
+{
+  "_omni_meta": {
+    "name": "Wan 2.2 Pose-Locked Video Restyle",
+    "model_id": "video_wan22_animate",
+    "compatible_lora_tag": "wan22_animate",
+    "save_metadata": false,
+    "lora_hook": {
+      "model_source_node": "3",
+      "model_source_slot": 0,
+      "model_consumer_node": "13",
+      "model_consumer_input": "model"
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{DIFFUSION_MODEL}}",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Load Wan 2.2 Animate 14B"
+    }
+  },
+  "2": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["1", 0],
+      "lora_name": "{{LORA_RELIGHT}}",
+      "strength_model": "{{LORA_RELIGHT_STRENGTH}}"
+    },
+    "_meta": {
+      "title": "Relight LoRA"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["2", 0],
+      "lora_name": "{{LORA_DISTILL}}",
+      "strength_model": "{{LORA_DISTILL_STRENGTH}}"
+    },
+    "_meta": {
+      "title": "Step Distill LoRA"
+    }
+  },
+  "4": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "{{TEXT_ENCODER}}",
+      "type": "wan"
+    },
+    "_meta": {
+      "title": "Load UMT5-XXL"
+    }
+  },
+  "5": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "{{VAE_MODEL}}"
+    },
+    "_meta": {
+      "title": "Load Wan 2.1 VAE"
+    }
+  },
+  "6": {
+    "class_type": "CLIPVisionLoader",
+    "inputs": {
+      "clip_name": "{{CLIP_VISION}}"
+    },
+    "_meta": {
+      "title": "Load CLIP Vision H"
+    }
+  },
+  "7": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "{{SOURCE_VIDEO}}",
+      "force_rate": "{{FPS}}",
+      "frame_load_cap": "{{NUM_FRAMES}}",
+      "skip_first_frames": "{{SKIP_FRAMES}}",
+      "select_every_nth": 1
+    },
+    "_meta": {
+      "title": "Load Source Video"
+    }
+  },
+  "8": {
+    "class_type": "ImageResizeKJv2",
+    "inputs": {
+      "image": ["7", 0],
+      "width": "{{WIDTH}}",
+      "height": "{{HEIGHT}}",
+      "upscale_method": "lanczos",
+      "keep_proportion": "pad",
+      "divisible_by": 16
+    },
+    "_meta": {
+      "title": "Pad-Resize Video Frames"
+    }
+  },
+  "9": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{STYLED_KEYFRAME}}"
+    },
+    "_meta": {
+      "title": "Load Restyled Keyframe"
+    }
+  },
+  "10": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["4", 0],
+      "text": "{{POSITIVE_PROMPT}}"
+    },
+    "_meta": {
+      "title": "Restyle Positive Prompt"
+    }
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["4", 0],
+      "text": "{{NEGATIVE_PROMPT}}"
+    },
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "12": {
+    "class_type": "WanAnimateToVideo",
+    "inputs": {
+      "positive": ["10", 0],
+      "negative": ["11", 0],
+      "vae": ["5", 0],
+      "clip_vision": ["6", 0],
+      "reference_image": ["9", 0],
+      "background_video": ["8", 0],
+      "mode": "restyle",
+      "width": "{{WIDTH}}",
+      "height": "{{HEIGHT}}",
+      "length": "{{NUM_FRAMES}}",
+      "continue_motion": "{{CONTINUE_MOTION}}"
+    },
+    "_meta": {
+      "title": "WanAnimateToVideo (Pose-Locked Restyle)"
+    }
+  },
+  "13": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["3", 0],
+      "positive": ["12", 0],
+      "negative": ["12", 1],
+      "latent_image": ["12", 2],
+      "seed": "{{SEED}}",
+      "steps": "{{STEPS}}",
+      "cfg": "{{CFG}}",
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Restyle KSampler"
+    }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["13", 0],
+      "vae": ["5", 0]
+    },
+    "_meta": {
+      "title": "Decode Restyled Frames"
+    }
+  },
+  "15": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": ["14", 0],
+      "frame_rate": "{{FPS}}",
+      "loop_count": 0,
+      "filename_prefix": "{{OUTPUT_PREFIX}}",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 18,
+      "save_metadata": false,
+      "pingpong": false,
+      "save_output": true
+    },
+    "_meta": {
+      "title": "Export Restyled Video (Zero Metadata)"
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "_omni_meta": {
+    "name": "Wan 2.2 14B Native Text-to-Video (Max Mode)",
+    "model_id": "video_wan22_t2v",
+    "compatible_lora_tag": "wan22_t2v",
+    "save_metadata": false,
+    "lora_hook": {
+      "model_source_node": "3",
+      "model_source_slot": 0,
+      "model_consumer_node": "10",
+      "model_consumer_input": "model"
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{DIFFUSION_HIGH}}",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Load Wan 2.2 T2V High-Noise 14B"
+    }
+  },
+  "2": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{DIFFUSION_LOW}}",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Load Wan 2.2 T2V Low-Noise 14B"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["1", 0],
+      "lora_name": "{{LORA_HIGH}}",
+      "strength_model": "{{LORA_HIGH_STRENGTH}}"
+    },
+    "_meta": {
+      "title": "LightX2V 4-Step High-Noise LoRA"
+    }
+  },
+  "4": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["2", 0],
+      "lora_name": "{{LORA_LOW}}",
+      "strength_model": "{{LORA_LOW_STRENGTH}}"
+    },
+    "_meta": {
+      "title": "LightX2V 4-Step Low-Noise LoRA"
+    }
+  },
+  "5": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "{{TEXT_ENCODER}}",
+      "type": "wan"
+    },
+    "_meta": {
+      "title": "Load UMT5-XXL Text Encoder"
+    }
+  },
+  "6": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "{{VAE_MODEL}}"
+    },
+    "_meta": {
+      "title": "Load Wan 2.1 VAE"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["5", 0],
+      "text": "{{POSITIVE_PROMPT}}"
+    },
+    "_meta": {
+      "title": "Positive Video Prompt"
+    }
+  },
+  "8": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["5", 0],
+      "text": "{{NEGATIVE_PROMPT}}"
+    },
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "9": {
+    "class_type": "EmptyHunyuanLatentVideo",
+    "inputs": {
+      "width": "{{WIDTH}}",
+      "height": "{{HEIGHT}}",
+      "length": "{{NUM_FRAMES}}",
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Empty Video Latent (Divisible by 16)"
+    }
+  },
+  "10": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "model": ["3", 0],
+      "positive": ["7", 0],
+      "negative": ["8", 0],
+      "latent_image": ["9", 0],
+      "add_noise": "enable",
+      "noise_seed": "{{SEED}}",
+      "steps": "{{STEPS}}",
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "start_at_step": 0,
+      "end_at_step": "{{SPLIT_STEP}}",
+      "return_with_leftover_noise": "enable"
+    },
+    "_meta": {
+      "title": "High-Noise Stage Sampler"
+    }
+  },
+  "11": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "model": ["4", 0],
+      "positive": ["7", 0],
+      "negative": ["8", 0],
+      "latent_image": ["10", 0],
+      "add_noise": "disable",
+      "noise_seed": "{{SEED}}",
+      "steps": "{{STEPS}}",
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "start_at_step": "{{SPLIT_STEP}}",
+      "end_at_step": "{{STEPS}}",
+      "return_with_leftover_noise": "disable"
+    },
+    "_meta": {
+      "title": "Low-Noise Stage Sampler"
+    }
+  },
+  "12": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["11", 0],
+      "vae": ["6", 0]
+    },
+    "_meta": {
+      "title": "Decode Video Frames"
+    }
+  },
+  "13": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": ["12", 0],
+      "frame_rate": "{{FPS}}",
+      "loop_count": 0,
+      "filename_prefix": "{{OUTPUT_PREFIX}}",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 18,
+      "save_metadata": false,
+      "pingpong": false,
+      "save_output": true
+    },
+    "_meta": {
+      "title": "Export Native T2V MP4 (Zero Metadata)"
+    }
+  }
+}

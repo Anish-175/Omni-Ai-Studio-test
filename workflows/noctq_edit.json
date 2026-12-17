@@ -1,0 +1,106 @@
+{
+  "_omni_meta": {
+    "name": "Noct-Q V4 Multi-Reference Image Edit (official Qwen-Image 2.1 edit graph)",
+    "model_id": "image_noctq_v4",
+    "compatible_lora_tag": "noctq_v4",
+    "save_metadata": false,
+    "lora_hook": {
+      "model_source_node": "1",
+      "model_source_slot": 0,
+      "model_consumer_node": "7",
+      "model_consumer_input": "model"
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "{{DIFFUSION_MODEL}}",
+      "weight_dtype": "default"
+    },
+    "_meta": { "title": "Load Noct-Q V4 Diffusion Model" }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "{{TEXT_ENCODER}}",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": { "title": "Load Heretic Qwen3-VL Text Encoder" }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "{{VAE_MODEL}}" },
+    "_meta": { "title": "Load Qwen-Image 2.1 BF16 VAE" }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "{{REF_IMAGE_1}}" },
+    "_meta": { "title": "Reference Image 1 (edit target)" }
+  },
+  "13": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "{{REF_IMAGE_2}}" },
+    "_meta": { "title": "Reference Image 2 (optional, pruned when empty)" }
+  },
+  "14": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "{{REF_IMAGE_3}}" },
+    "_meta": { "title": "Reference Image 3 (optional, pruned when empty)" }
+  },
+  "7": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": ["1", 0],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": { "title": "Qwen-Image 2.1 KV Cache (LoRAs splice in before this node)" }
+  },
+  "6": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": ["2", 0],
+      "vae": ["3", 0],
+      "prompt": "{{POSITIVE_PROMPT}}",
+      "negative_prompt": "{{NEGATIVE_PROMPT}}",
+      "resolution": "{{EDIT_RESOLUTION}}",
+      "images.image_1": ["4", 0],
+      "images.image_2": ["13", 0],
+      "images.image_3": ["14", 0]
+    },
+    "_meta": { "title": "Qwen-Image 2.1 Edit Encode (instruction + reference latents)" }
+  },
+  "8": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["7", 0],
+      "positive": ["6", 0],
+      "negative": ["6", 1],
+      "latent_image": ["6", 2],
+      "seed": "{{SEED}}",
+      "steps": "{{STEPS}}",
+      "cfg": "{{CFG}}",
+      "sampler_name": "{{SAMPLER}}",
+      "scheduler": "{{SCHEDULER}}",
+      "denoise": 1.0
+    },
+    "_meta": { "title": "Edit KSampler (full denoise; reference latents carry the source image)" }
+  },
+  "9": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["8", 0],
+      "vae": ["3", 0]
+    },
+    "_meta": { "title": "VAE Decode" }
+  },
+  "10": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["9", 0],
+      "filename_prefix": "{{OUTPUT_PREFIX}}"
+    },
+    "_meta": { "title": "Save Edited Image (Zero Metadata)" }
+  }
+}

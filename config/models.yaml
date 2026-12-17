@@ -1,0 +1,450 @@
+# =============================================================================
+# Omni-AI Studio — Declarative Model Registry (config/models.yaml)
+# =============================================================================
+# Single source of truth for all base models, text encoders, VAEs, CLIP Vision,
+# ONNX detectors, and audio synthesizers across L4 (24 GB) and A100 (80 GB).
+#
+# HOW TO UPGRADE OR ADD A BASE MODEL (no Python changes required):
+# -----------------------------------------------------------------------------
+# Copy an entry below, keep all file extensions strictly inside the safe
+# allowlist (.safetensors, .gguf, .onnx — NEVER .ckpt/.pt/.pth/.bin), and run
+# `.\omni.ps1 start` (or click "Reload Config" in the UI).
+#
+# Example:
+#   my_custom_image_model:
+#     group: lazy_custom
+#     display_name: "My New Diffusion Model"
+#     load_timing: lazy
+#     aliases: ["custom-img"]
+#     required_nodes: []
+#     l4:
+#       - role: diffusion
+#         repo_id: "org/repo-name"
+#         repo_file: "model_fp8.safetensors"
+#         target_path: "models/diffusion_models/model_fp8.safetensors"
+#         size_gb: 8.5
+#     max:
+#       - role: diffusion
+#         repo_id: "org/repo-name"
+#         repo_file: "model_bf16.safetensors"
+#         target_path: "models/diffusion_models/model_bf16.safetensors"
+#         size_gb: 16.8
+# =============================================================================
+
+schema_version: 1
+
+allowed_weight_extensions:
+  - ".safetensors"
+  - ".gguf"
+  - ".onnx"
+
+comfyui_custom_nodes:
+  - name: "ComfyUI-VideoHelperSuite"
+    repo: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git"
+    group: "boot"
+  - name: "ComfyUI-KJNodes"
+    repo: "https://github.com/kijai/ComfyUI-KJNodes.git"
+    group: "boot"
+  - name: "ComfyUI-segment-anything-2"
+    repo: "https://github.com/kijai/ComfyUI-segment-anything-2.git"
+    group: "video"
+  - name: "ComfyUI-WanAnimatePreprocess"
+    repo: "https://github.com/kijai/ComfyUI-WanAnimatePreprocess.git"
+    group: "video"
+  - name: "ComfyUI-MMAudio"
+    repo: "https://github.com/kijai/ComfyUI-MMAudio.git"
+    group: "audio"
+
+models:
+  brain_gemma4_heretic:
+    group: "boot_brain"
+    display_name: "Gemma 4 31B Heretic (imatrix Vision + Thinking)"
+    engine: "llama_server"
+    model_alias: "omni-brain"
+    load_timing: "boot"
+    ugi_notes: "UGI 65.69, NatInt 36.53, 10/10 Willingness, KL 0.0434 (coder3101/gemma-4-31B-it-heretic)"
+    sampling:
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 64
+    aliases:
+      - "gemma4"
+      - "brain"
+      - "omni-brain"
+    required_nodes: []
+    l4:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/gemma-4-31B-it-heretic-i1-GGUF"
+        repo_file: "gemma-4-31B-it-heretic.i1-IQ4_XS.gguf"
+        target_path: "ollama/gemma-4-31B-it-heretic.i1-IQ4_XS.gguf"
+        size_gb: 16.70
+      - role: "mmproj"
+        repo_id: "ggml-org/gemma-4-31B-it-GGUF"
+        repo_file: "mmproj-gemma-4-31B-it-Q8_0.gguf"
+        target_path: "ollama/mmproj-gemma-4-31B-it-Q8_0.gguf"
+        size_gb: 0.85
+    max:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/gemma-4-31B-it-heretic-GGUF"
+        repo_file: "gemma-4-31B-it-heretic.Q8_0.gguf"
+        target_path: "ollama/gemma-4-31B-it-heretic.Q8_0.gguf"
+        size_gb: 32.60
+      - role: "mmproj"
+        repo_id: "ggml-org/gemma-4-31B-it-GGUF"
+        repo_file: "mmproj-gemma-4-31B-it-BF16.gguf"
+        target_path: "ollama/mmproj-gemma-4-31B-it-BF16.gguf"
+        size_gb: 1.20
+
+  brain_gemma4_31b_lower_refusal:
+    group: "lazy_brain_alt"
+    display_name: "Gemma 4 31B Uncensored Heretic (Lower Refusal)"
+    engine: "llama_server"
+    model_alias: "omni-brain"
+    load_timing: "lazy"
+    ugi_notes: "UGI 64.99, NatInt 36.41, 10/10 Willingness, 10/100 extreme refusals (llmfan46/gemma-4-31B-it-uncensored-heretic)"
+    sampling:
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 64
+    aliases:
+      - "gemma4-lower-refusal"
+      - "llmfan46"
+    required_nodes: []
+    l4:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/gemma-4-31B-it-uncensored-heretic-GGUF"
+        repo_file: "gemma-4-31B-it-uncensored-heretic.IQ4_XS.gguf"
+        target_path: "ollama/gemma-4-31B-it-uncensored-heretic.IQ4_XS.gguf"
+        size_gb: 16.85
+      - role: "mmproj"
+        repo_id: "mradermacher/gemma-4-31B-it-uncensored-heretic-GGUF"
+        repo_file: "gemma-4-31B-it-uncensored-heretic.mmproj-Q8_0.gguf"
+        target_path: "ollama/gemma-4-31B-it-uncensored-heretic.mmproj-Q8_0.gguf"
+        size_gb: 0.81
+    max:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/gemma-4-31B-it-uncensored-heretic-GGUF"
+        repo_file: "gemma-4-31B-it-uncensored-heretic.Q8_0.gguf"
+        target_path: "ollama/gemma-4-31B-it-uncensored-heretic.Q8_0.gguf"
+        size_gb: 32.63
+      - role: "mmproj"
+        repo_id: "mradermacher/gemma-4-31B-it-uncensored-heretic-GGUF"
+        repo_file: "gemma-4-31B-it-uncensored-heretic.mmproj-f16.gguf"
+        target_path: "ollama/gemma-4-31B-it-uncensored-heretic.mmproj-f16.gguf"
+        size_gb: 1.20
+
+  brain_qwen4_35b_a3b_a100:
+    group: "lazy_brain_a100"
+    display_name: "Qwen4 35B-A3B Heretic MoE (A100 High-Speed Studio)"
+    engine: "llama_server"
+    model_alias: "omni-brain"
+    load_timing: "lazy"
+    ugi_notes: "3B active MoE, Vision + Thinking, direct CUDA llama-server GGUF (A100 80 GB recommended)"
+    sampling:
+      temperature: 0.7
+      top_p: 0.90
+      top_k: 40
+    aliases:
+      - "qwen4-moe"
+      - "qwen4-a100"
+    required_nodes: []
+    l4:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/Qwen4-35B-A3B-heretic-uncensored-GGUF"
+        repo_file: "Qwen4-35B-A3B-heretic-uncensored.IQ4_XS.gguf"
+        target_path: "ollama/Qwen4-35B-A3B-heretic-uncensored.IQ4_XS.gguf"
+        size_gb: 31.71
+      - role: "mmproj"
+        repo_id: "mradermacher/Qwen4-35B-A3B-heretic-uncensored-GGUF"
+        repo_file: "Qwen4-35B-A3B-heretic-uncensored.mmproj-Q8_0.gguf"
+        target_path: "ollama/Qwen4-35B-A3B-heretic-uncensored.mmproj-Q8_0.gguf"
+        size_gb: 0.61
+    max:
+      - role: "llm_gguf"
+        repo_id: "mradermacher/Qwen4-35B-A3B-heretic-uncensored-GGUF"
+        repo_file: "Qwen4-35B-A3B-heretic-uncensored.Q4_K_M.gguf"
+        target_path: "ollama/Qwen4-35B-A3B-heretic-uncensored.Q4_K_M.gguf"
+        size_gb: 36.58
+      - role: "mmproj"
+        repo_id: "mradermacher/Qwen4-35B-A3B-heretic-uncensored-GGUF"
+        repo_file: "Qwen4-35B-A3B-heretic-uncensored.mmproj-f16.gguf"
+        target_path: "ollama/Qwen4-35B-A3B-heretic-uncensored.mmproj-f16.gguf"
+        size_gb: 0.90
+
+  image_noctq_v4:
+    group: "boot_image"
+    display_name: "Noct-Q V4 Uncensored (Qwen-Image 2.1)"
+    engine: "comfyui"
+    load_timing: "boot"
+    aliases:
+      - "noctq"
+      - "noctq_v4"
+      - "photoreal"
+    required_nodes:
+      - "ComfyUI-KJNodes"
+    l4:
+      - role: "diffusion"
+        repo_id: "Noctaluna/Noct-Q-Uncensored-Qwen-Image-2.1"
+        repo_file: "NoctQ_V4_int8_convrot.safetensors"
+        target_path: "models/diffusion_models/NoctQ_V4_int8_convrot.safetensors"
+        size_gb: 6.76
+      - role: "text_encoder"
+        repo_id: "Nic3301/Qwen-Image-2.1-Text-Encoder-Heretic-int8-convrot"
+        repo_file: "qwen3vl_8b_int8_convrot_heretic.safetensors"
+        target_path: "models/text_encoders/qwen3vl_8b_int8_convrot_heretic.safetensors"
+        size_gb: 8.71
+      - role: "vae"
+        repo_id: "Comfy-Org/Qwen-Image-2.1"
+        repo_file: "vae/qwen_image_2.1_vae_bf16.safetensors"
+        target_path: "models/vae/qwen_image_2.1_vae_bf16.safetensors"
+        size_gb: 0.68
+    max:
+      - role: "diffusion"
+        repo_id: "Noctaluna/Noct-Q-Uncensored-Qwen-Image-2.1"
+        repo_file: "NoctQ_V4_int8_convrot.safetensors"
+        target_path: "models/diffusion_models/NoctQ_V4_int8_convrot.safetensors"
+        size_gb: 6.76
+      - role: "text_encoder"
+        repo_id: "Nic3301/Qwen-Image-2.1-Text-Encoder-Heretic-int8-convrot"
+        repo_file: "qwen3vl_8b_int8_convrot_heretic.safetensors"
+        target_path: "models/text_encoders/qwen3vl_8b_int8_convrot_heretic.safetensors"
+        size_gb: 8.71
+      - role: "vae"
+        repo_id: "Comfy-Org/Qwen-Image-2.1"
+        repo_file: "vae/qwen_image_2.1_vae_bf16.safetensors"
+        target_path: "models/vae/qwen_image_2.1_vae_bf16.safetensors"
+        size_gb: 0.68
+
+  image_anime_sdxl:
+    group: "lazy_anime"
+    display_name: "Uncensored Illustrious/Pony SDXL"
+    engine: "comfyui"
+    load_timing: "lazy"
+    aliases:
+      - "anime"
+      - "anime_sdxl"
+      - "illustrious"
+    required_nodes: []
+    l4:
+      - role: "checkpoint"
+        repo_id: "OnomaAIResearch/Illustrious-xl-early-release-v0"
+        repo_file: "Illustrious-XL-v0.1.safetensors"
+        target_path: "models/checkpoints/Illustrious-XL-v0.1.safetensors"
+        size_gb: 6.46
+    max:
+      - role: "checkpoint"
+        repo_id: "OnomaAIResearch/Illustrious-xl-early-release-v0"
+        repo_file: "Illustrious-XL-v0.1.safetensors"
+        target_path: "models/checkpoints/Illustrious-XL-v0.1.safetensors"
+        size_gb: 6.46
+
+  video_wan22_core:
+    group: "lazy_video_core"
+    display_name: "Wan 2.2 Shared Video Core (UMT5 + VAE + CLIP-H)"
+    engine: "comfyui"
+    load_timing: "lazy_prefetch"
+    aliases:
+      - "wan22_core"
+    required_nodes:
+      - "ComfyUI-VideoHelperSuite"
+      - "ComfyUI-KJNodes"
+    l4:
+      - role: "text_encoder"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        target_path: "models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        size_gb: 6.27
+      - role: "vae"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/vae/wan_2.1_vae.safetensors"
+        target_path: "models/vae/wan_2.1_vae.safetensors"
+        size_gb: 0.24
+      - role: "clip_vision"
+        repo_id: "Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+        repo_file: "split_files/clip_vision/clip_vision_h.safetensors"
+        target_path: "models/clip_vision/clip_vision_h.safetensors"
+        size_gb: 1.26
+    max:
+      - role: "text_encoder"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/text_encoders/umt5_xxl_fp16.safetensors"
+        target_path: "models/text_encoders/umt5_xxl_fp16.safetensors"
+        size_gb: 10.50
+      - role: "vae"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/vae/wan_2.1_vae.safetensors"
+        target_path: "models/vae/wan_2.1_vae.safetensors"
+        size_gb: 0.24
+      - role: "clip_vision"
+        repo_id: "Comfy-Org/Wan_2.1_ComfyUI_repackaged"
+        repo_file: "split_files/clip_vision/clip_vision_h.safetensors"
+        target_path: "models/clip_vision/clip_vision_h.safetensors"
+        size_gb: 1.26
+
+  video_wan22_i2v:
+    group: "lazy_video_i2v"
+    display_name: "Wan 2.2 14B Image-to-Video (High + Low Noise)"
+    engine: "comfyui"
+    load_timing: "lazy_prefetch"
+    aliases:
+      - "wan22_i2v"
+      - "i2v"
+    required_nodes:
+      - "ComfyUI-VideoHelperSuite"
+      - "ComfyUI-KJNodes"
+    l4:
+      - role: "diffusion_high"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+        target_path: "models/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+        size_gb: 13.31
+      - role: "diffusion_low"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+        target_path: "models/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+        size_gb: 13.31
+    max:
+      - role: "diffusion_high"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp16.safetensors"
+        target_path: "models/diffusion_models/wan2.2_i2v_high_noise_14B_fp16.safetensors"
+        size_gb: 27.00
+      - role: "diffusion_low"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp16.safetensors"
+        target_path: "models/diffusion_models/wan2.2_i2v_low_noise_14B_fp16.safetensors"
+        size_gb: 27.00
+
+  video_wan22_t2v:
+    group: "lazy_video_t2v"
+    display_name: "Wan 2.2 14B Native Text-to-Video (Max Mode)"
+    engine: "comfyui"
+    load_timing: "lazy"
+    aliases:
+      - "wan22_t2v"
+      - "t2v"
+    required_nodes:
+      - "ComfyUI-VideoHelperSuite"
+      - "ComfyUI-KJNodes"
+    l4:
+      - role: "diffusion_high"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
+        target_path: "models/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
+        size_gb: 13.31
+      - role: "diffusion_low"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
+        target_path: "models/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
+        size_gb: 13.31
+    max:
+      - role: "diffusion_high"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp16.safetensors"
+        target_path: "models/diffusion_models/wan2.2_t2v_high_noise_14B_fp16.safetensors"
+        size_gb: 27.00
+      - role: "diffusion_low"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp16.safetensors"
+        target_path: "models/diffusion_models/wan2.2_t2v_low_noise_14B_fp16.safetensors"
+        size_gb: 27.00
+
+  video_wan22_animate:
+    group: "lazy_video_animate"
+    display_name: "Wan 2.2 Animate 14B + YOLOv10 + ViTPose + SAM2"
+    engine: "comfyui"
+    load_timing: "lazy_prefetch"
+    aliases:
+      - "wan22_animate"
+      - "char_replace"
+    required_nodes:
+      - "ComfyUI-VideoHelperSuite"
+      - "ComfyUI-segment-anything-2"
+      - "ComfyUI-WanAnimatePreprocess"
+      - "ComfyUI-KJNodes"
+    l4:
+      - role: "diffusion"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_animate_14B_int8_convrot.safetensors"
+        target_path: "models/diffusion_models/wan2.2_animate_14B_int8_convrot.safetensors"
+        size_gb: 17.15
+      - role: "detector_yolo"
+        repo_id: "Wan-AI/Wan2.2-Animate-14B"
+        repo_file: "process_checkpoint/det/yolov10m.onnx"
+        target_path: "models/detection/yolov10m.onnx"
+        size_gb: 0.06
+      - role: "pose_vitpose"
+        repo_id: "JunkyByte/easy_ViTPose"
+        repo_file: "onnx/wholebody/vitpose-l-wholebody.onnx"
+        target_path: "models/detection/vitpose-l-wholebody.onnx"
+        size_gb: 1.24
+    max:
+      - role: "diffusion"
+        repo_id: "Comfy-Org/Wan_2.2_ComfyUI_Repackaged"
+        repo_file: "split_files/diffusion_models/wan2.2_animate_14B_bf16.safetensors"
+        target_path: "models/diffusion_models/wan2.2_animate_14B_bf16.safetensors"
+        size_gb: 27.00
+      - role: "detector_yolo"
+        repo_id: "Wan-AI/Wan2.2-Animate-14B"
+        repo_file: "process_checkpoint/det/yolov10m.onnx"
+        target_path: "models/detection/yolov10m.onnx"
+        size_gb: 0.06
+      - role: "pose_vitpose"
+        repo_id: "JunkyByte/easy_ViTPose"
+        repo_file: "onnx/wholebody/vitpose-l-wholebody.onnx"
+        target_path: "models/detection/vitpose-l-wholebody.onnx"
+        size_gb: 1.24
+
+  audio_mmaudio_v2:
+    group: "lazy_audio"
+    display_name: "MMAudio Large 44k v2 (Synced Video Audio)"
+    engine: "comfyui"
+    load_timing: "lazy_prefetch"
+    aliases:
+      - "mmaudio"
+      - "audio"
+    required_nodes:
+      - "ComfyUI-MMAudio"
+      - "ComfyUI-VideoHelperSuite"
+    l4:
+      - role: "mmaudio_model"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_large_44k_v2_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_large_44k_v2_fp16.safetensors"
+        size_gb: 1.50
+      - role: "mmaudio_synchformer"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_synchformer_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_synchformer_fp16.safetensors"
+        size_gb: 0.45
+      - role: "mmaudio_vae"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_vae_44k_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_vae_44k_fp16.safetensors"
+        size_gb: 0.30
+      - role: "mmaudio_clip"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors"
+        target_path: "models/mmaudio/apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors"
+        size_gb: 1.26
+    max:
+      - role: "mmaudio_model"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_large_44k_v2_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_large_44k_v2_fp16.safetensors"
+        size_gb: 1.50
+      - role: "mmaudio_synchformer"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_synchformer_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_synchformer_fp16.safetensors"
+        size_gb: 0.45
+      - role: "mmaudio_vae"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "mmaudio_vae_44k_fp16.safetensors"
+        target_path: "models/mmaudio/mmaudio_vae_44k_fp16.safetensors"
+        size_gb: 0.30
+      - role: "mmaudio_clip"
+        repo_id: "Kijai/MMAudio_safetensors"
+        repo_file: "apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors"
+        target_path: "models/mmaudio/apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors"
+        size_gb: 1.26

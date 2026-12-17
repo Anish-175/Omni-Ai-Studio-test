@@ -1,0 +1,150 @@
+# =============================================================================
+# Omni-AI Studio — Agentic Tool Policy & Confirmation Tiers
+# =============================================================================
+# Antigravity-Style Tiered Trust Model:
+#   - tier_0 : Auto-run immediately with live status pill.
+#   - tier_1 : Pause once per session with Approve Once / Always Allow / Cancel.
+#   - tier_2 : Always pause with explicit impact card (GB size, repo, CU impact).
+#
+# Execution Targets (Split-Host Privacy Boundary):
+#   - colab_gpu    : Runs on Colab GPU VM (/dev/shm only).
+#   - colab_no_net : Runs on Colab VM with outbound sockets actively blocked.
+#   - local_host   : Runs strictly on your Windows PC / WSL2 bridge (NEVER Colab).
+# =============================================================================
+
+schema_version: 1
+
+agent_limits:
+  max_steps: 6
+  # Output cap for the fast JSON tool-routing call (thinking off). Chat decisions
+  # abort after ~5 tokens anyway; this only bounds tool_call JSON (image prompts etc.).
+  router_max_tokens: 640
+  # Conversation memory: how much of the open chat's prior turns is replayed to the Brain.
+  history_max_messages: 24
+  history_max_chars: 24000
+  python_timeout_seconds: 60
+  python_max_memory_mb: 2048
+  ffmpeg_timeout_seconds: 180
+  hf_download_warning_gb: 5.0
+  local_search_timeout_seconds: 10
+  local_search_max_chars: 4000
+
+weight_safety:
+  allowed_extensions:
+    - ".safetensors"
+    - ".gguf"
+    - ".onnx"
+  blocked_extensions:
+    - ".ckpt"
+    - ".pt"
+    - ".pth"
+    - ".bin"
+    - ".pkl"
+    - ".pickle"
+
+tools:
+  spatial_prompt_architect:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Expands concise natural prompts into spatially grounded prompts without altering user intent."
+    requires_toggle: null
+
+  vision_qa_inspect:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Inspects generated images or video contact sheets with Gemma 4 31B Vision for defects."
+    requires_toggle: null
+
+  ffprobe_inspect:
+    tier: "tier_0"
+    execution_target: "colab_no_net"
+    description: "Reads media resolution, duration, FPS, and audio streams strictly inside /dev/shm."
+    requires_toggle: null
+
+  gpu_telemetry_read:
+    tier: "tier_0"
+    execution_target: "colab_no_net"
+    description: "Reads read-only GPU VRAM and RAM telemetry."
+    requires_toggle: null
+
+  search_hf_assets:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Searches Hugging Face Hub metadata for safe .safetensors/.gguf/.onnx LoRAs or models."
+    requires_toggle: null
+
+  diagnose_analyze:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Read-only Vision-LLM diagnosis of an image, video, or failed turn."
+    requires_toggle: null
+
+  generate_image:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Generates an image with Noct-Q V4 (Gemma-refined prompt via the official Qwen-Image 2.1 PE) or Anime SDXL."
+    requires_toggle: null
+    tier_if_chained: "tier_1"
+
+  edit_image:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Edits attached (or previous-chat) reference images with Noct-Q V4 Edit; Gemma vision rewrites the instruction first."
+    requires_toggle: null
+    tier_if_chained: "tier_1"
+
+  generate_video:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Generates I2V, T2V, Restyle, or Character Replacement video via Wan 2.2."
+    requires_toggle: null
+    tier_if_chained: "tier_1"
+
+  add_audio:
+    tier: "tier_0"
+    execution_target: "colab_gpu"
+    description: "Generates and muxes synced audio onto a video using MMAudio v2."
+    requires_toggle: null
+    tier_if_chained: "tier_1"
+
+  run_python:
+    tier: "tier_1"
+    execution_target: "colab_no_net"
+    description: "Executes network-isolated Python code strictly inside /dev/shm/omni_* (Pillow, NumPy, OpenCV)."
+    requires_toggle: null
+
+  ffmpeg_process:
+    tier: "tier_1"
+    execution_target: "colab_no_net"
+    description: "Runs parameterized FFmpeg operations (trim, cut, concat, resize, speed, contact sheet, audio mux) in /dev/shm."
+    requires_toggle: null
+
+  web_search:
+    tier: "tier_1"
+    execution_target: "local_host"
+    description: "Runs keyless DuckDuckGo search strictly on your local PC/WSL2 bridge and sends clean text snippets only."
+    requires_toggle: "web_search"
+
+  read_webpage_text:
+    tier: "tier_1"
+    execution_target: "local_host"
+    description: "Fetches a URL strictly on your local PC/WSL2 bridge, strips HTML/JS/trackers, and returns plain text."
+    requires_toggle: "web_search"
+
+  install_hf_asset:
+    tier: "tier_2"
+    execution_target: "colab_gpu"
+    description: "Downloads an approved .safetensors/.gguf/.onnx LoRA or model from Hugging Face into the live ephemeral session."
+    requires_toggle: null
+
+  diagnose_expensive_rerender:
+    tier: "tier_2"
+    execution_target: "colab_gpu"
+    description: "Runs a multi-pass or Max-tier video re-render recommended by Diagnose / Fix."
+    requires_toggle: null
+
+  save_config_asset:
+    tier: "tier_2"
+    execution_target: "local_host"
+    description: "Permanently appends a tested LoRA or model into local config/loras.yaml or config/models.yaml (with backup)."
+    requires_toggle: null

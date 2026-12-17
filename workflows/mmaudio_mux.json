@@ -1,0 +1,82 @@
+{
+  "_omni_meta": {
+    "name": "MMAudio Large 44k v2 Synced Video Audio",
+    "model_id": "audio_mmaudio_v2",
+    "compatible_lora_tag": "mmaudio",
+    "save_metadata": false
+  },
+  "1": {
+    "class_type": "MMAudioModelLoader",
+    "inputs": {
+      "mmaudio_model": "{{MMAUDIO_MODEL}}",
+      "base_precision": "fp16"
+    },
+    "_meta": {
+      "title": "Load MMAudio Large 44k v2"
+    }
+  },
+  "2": {
+    "class_type": "MMAudioFeatureUtilsLoader",
+    "inputs": {
+      "vae_model": "{{MMAUDIO_VAE}}",
+      "synchformer_model": "{{MMAUDIO_SYNCHFORMER}}",
+      "clip_model": "{{MMAUDIO_CLIP}}",
+      "mode": "44k",
+      "precision": "fp16"
+    },
+    "_meta": {
+      "title": "Load MMAudio Feature Utils"
+    }
+  },
+  "3": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "{{SOURCE_VIDEO}}",
+      "force_rate": "{{FPS}}",
+      "frame_load_cap": 0,
+      "skip_first_frames": 0,
+      "select_every_nth": 1
+    },
+    "_meta": {
+      "title": "Load Silent Video"
+    }
+  },
+  "4": {
+    "class_type": "MMAudioSampler",
+    "inputs": {
+      "mmaudio_model": ["1", 0],
+      "feature_utils": ["2", 0],
+      "images": ["3", 0],
+      "duration": "{{DURATION_SECONDS}}",
+      "steps": "{{STEPS}}",
+      "cfg": "{{CFG}}",
+      "seed": "{{SEED}}",
+      "prompt": "{{AUDIO_PROMPT}}",
+      "negative_prompt": "{{NEGATIVE_AUDIO_PROMPT}}",
+      "mask_away_clip": false,
+      "force_offload": true
+    },
+    "_meta": {
+      "title": "Synthesize Synced 44kHz Audio"
+    }
+  },
+  "5": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": ["3", 0],
+      "audio": ["4", 0],
+      "frame_rate": "{{FPS}}",
+      "loop_count": 0,
+      "filename_prefix": "{{OUTPUT_PREFIX}}",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 18,
+      "save_metadata": false,
+      "pingpong": false,
+      "save_output": true
+    },
+    "_meta": {
+      "title": "Mux Synced Audio & Video (Zero Metadata)"
+    }
+  }
+}

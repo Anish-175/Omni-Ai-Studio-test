@@ -1,0 +1,204 @@
+# =============================================================================
+# Omni-AI Studio — Studio Presets, Styles & Cost Settings (config/presets.yaml)
+# =============================================================================
+# Controls Fast / Balanced / Max quality parameters, style boosters,
+# 16-pixel-aligned aspect ratios, CU/$ pricing, and idle auto-shutdown defaults.
+# =============================================================================
+
+schema_version: 1
+
+default_preset: "Balanced"
+default_mode: "Auto"
+default_style: "Auto"
+default_audio: "Auto"
+default_aspect: "Auto"
+default_web_search: false
+
+# Gemma-brain prompt enhancement (replaces the Qwen PE nodes of the standalone ComfyUI
+# workflows). System prompts live in config/prompts/*.txt (official Qwen-Image 2.1 PE
+# prompts + a studio addendum). UI toggles override `refine` / `thinking` per message.
+prompt_enhancer:
+  refine: true
+  thinking_t2i: true
+  thinking_edit: true
+  temperature: 0.8
+  max_tokens: 3072
+  max_tokens_thinking: 8192
+  vision_max_side: 1024
+
+pricing:
+  cu_rate_usd: 0.0999
+  gpu_cu_per_hour:
+    L4: 2.33
+    A100: 6.80
+    T4: 1.17
+
+idle_shutdown:
+  default_minutes: 30
+  warning_minutes: 5
+  options_minutes:
+    - 15
+    - 30
+    - 60
+    - 0
+
+presets:
+  Fast:
+    label: "Fast"
+    description: "Lowest latency & CU cost for quick drafts and rapid iteration."
+    image:
+      steps: 18
+      cfg: 3.0
+      sampler: "euler"
+      scheduler: "simple"
+      vision_qa: false
+      qa_max_repairs: 0
+      resolution_scale: 0.85
+    edit:
+      steps: 18
+      cfg: 1.0
+      sampler: "euler"
+      scheduler: "simple"
+      resolution: 1024
+    anime:
+      steps: 20
+      cfg: 5.5
+      sampler: "euler_ancestral"
+      scheduler: "normal"
+    video:
+      i2v_steps: 4
+      t2v_native: false
+      animate_steps: 4
+      animate_use_distill: true
+      fps: 16
+      frames_per_chunk: 49
+      max_chunks: 1
+      width: 640
+      height: 480
+      upscale_720p: false
+      mmaudio_default: false
+
+  Balanced:
+    label: "Balanced"
+    description: "Recommended default: sharp quality, Vision QA on multi-subject scenes, 5s video + audio."
+    image:
+      steps: 25
+      cfg: 3.0
+      sampler: "euler"
+      scheduler: "simple"
+      vision_qa: true
+      qa_max_repairs: 1
+      resolution_scale: 1.0
+    edit:
+      steps: 25
+      cfg: 1.0
+      sampler: "euler"
+      scheduler: "simple"
+      resolution: 1536
+    anime:
+      steps: 28
+      cfg: 6.0
+      sampler: "euler_ancestral"
+      scheduler: "karras"
+    video:
+      i2v_steps: 6
+      t2v_native: false
+      animate_steps: 6
+      animate_use_distill: true
+      fps: 16
+      frames_per_chunk: 77
+      max_chunks: 2
+      width: 832
+      height: 480
+      upscale_720p: false
+      mmaudio_default: true
+
+  Max:
+    label: "Max"
+    description: "Flagship quality: full steps, Vision QA repair, native Wan 2.2 T2V, 720p upscale & full audio."
+    image:
+      steps: 32
+      cfg: 3.0
+      sampler: "euler"
+      scheduler: "simple"
+      vision_qa: true
+      qa_max_repairs: 2
+      resolution_scale: 1.15
+    edit:
+      steps: 32
+      cfg: 1.0
+      sampler: "euler"
+      scheduler: "simple"
+      resolution: 1792
+    anime:
+      steps: 36
+      cfg: 6.5
+      sampler: "dpmpp_2m_sde"
+      scheduler: "karras"
+    video:
+      i2v_steps: 12
+      t2v_native: true
+      animate_steps: 12
+      animate_use_distill: false
+      fps: 16
+      frames_per_chunk: 77
+      max_chunks: 4
+      width: 1280
+      height: 720
+      upscale_720p: true
+      mmaudio_default: true
+
+# `pe_direction` is the plain-language style brief handed to the prompt enhancer when
+# "Refine prompt" is on. The prefix/suffix wrapper is used only when refinement is off
+# or for the Anime SDXL pipeline (which needs tag-style prompts).
+styles:
+  Auto:
+    prompt_prefix: ""
+    prompt_suffix: ""
+    pe_direction: ""
+    negative_prompt: "artifacts, gpt-image, washed-out colors, low quality, low resolution, AI slop, deviantart, sloppy lines, rough sketch, blurry, indistinct, missing fingers, badly drawn hands, wrong number of fingers, watermark"
+    prefer_model: "image_noctq_v4"
+  Photoreal:
+    pe_direction: "A candid, genuinely photorealistic photograph: natural light, real skin texture and pores, authentic lens behaviour (35-85mm, believable depth of field), no airbrushing, no CGI or illustration look."
+    prompt_prefix: "RAW candid photograph, natural lighting, 35mm lens, realistic skin texture, authentic detail, "
+    prompt_suffix: ", shot on full-frame camera, crisp focus, natural film grain"
+    negative_prompt: "cgi, plastic skin, airbrushed, cartoon, illustration, watermark, deformed anatomy"
+    prefer_model: "image_noctq_v4"
+  Cinematic:
+    pe_direction: "A cinematic film still: anamorphic framing, motivated atmospheric lighting, rich dynamic range, deliberate colour grade, shallow depth of field, strong composition and mood."
+    prompt_prefix: "Cinematic still frame, anamorphic lens, atmospheric volumetric lighting, rich dynamic range, "
+    prompt_suffix: ", filmic color grading, shallow depth of field, movie production still"
+    negative_prompt: "flat lighting, amateur snapshot, watermark, text, distorted faces, extra fingers"
+    prefer_model: "image_noctq_v4"
+  Anime:
+    pe_direction: "A polished anime key-visual illustration: crisp linework, cel shading with soft gradients, vibrant colour, expressive faces."
+    prompt_prefix: "masterpiece, best quality, expressive anime illustration, crisp linework, "
+    prompt_suffix: ", vibrant colors, detailed shading, studio anime key visual"
+    negative_prompt: "lowres, bad anatomy, bad hands, extra digits, fewer digits, blurry, watermark, signature, 3d render"
+    prefer_model: "image_anime_sdxl"
+
+# All width & height dimensions are strictly divisible by 16 for ComfyUI/Wan2.2 safety.
+# Image sizes are native Qwen-Image 2.1 buckets (~1.6-2 MP); the old ~0.9 MP sizes were
+# a major cause of soft, generic output.
+aspect_ratios:
+  "1:1":
+    image: [1328, 1328]
+    video: [640, 640]
+  "16:9":
+    image: [1664, 928]
+    video: [832, 480]
+  "9:16":
+    image: [928, 1664]
+    video: [480, 832]
+  "2:3":
+    image: [1024, 1536]
+    video: [512, 768]
+  "3:2":
+    image: [1536, 1024]
+    video: [768, 512]
+  "3:4":
+    image: [1152, 1536]
+    video: [576, 768]
+  "4:3":
+    image: [1536, 1152]
+    video: [768, 576]
